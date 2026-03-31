@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Dashboard</title>
+    
+    <script>
+        if (!localStorage.getItem('sesion')) {
+            window.location.href = "login.html";
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        /* Estilos específicos para el dashboard */
+        .filter-section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .filter-title {
+            color: var(--primary-blue);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: flex-end;
+        }
+        .btn-filter {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-filter.apply {
+            background: var(--primary-blue);
+            color: white;
+        }
+        .btn-filter.clear {
+            background: #95a5a6;
+            color: white;
+        }
+        .btn-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .loading-row td {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+        .toast-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            z-index: 9999;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        /* Estilos para los badges de estado */
+        .estado-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: white;
+            text-align: center;
+            min-width: 100px;
+        }
+        .estado-abierto { background-color: #e74c3c; }
+        .estado-atencion { background-color: #f1c40f; color: #2c3e50; }
+        .estado-espera { background-color: #e67e22; }
+        .estado-resuelto { background-color: #2ecc71; }
+        .estado-cerrado { background-color: #95a5a6; }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="logo-container">
+            <div class="logo-placeholder" id="logo-placeholder">
+                <i class="fas fa-tools"></i>
+            </div>
+            <img src="logo sin fondo.png" alt="Logo del Sistema" class="logo-img" onerror="document.getElementById('logo-placeholder').style.display='flex'; this.style.display='none'">            
+            <div class="logo-text">
+                <h1>Sistema de <span>Incidencias</span></h1>
+                <div class="subtitle">Dashboard</div>
+            </div>
+        </div>
+
+        <div class="top-user-info">
+            <div class="user-details">
+                <span class="user-name" id="display-user-name">Cargando...</span>
+                <small class="user-role" id="display-user-role">...</small>
+            </div>
+            <button id="btn-logout">
+                <i class="fas fa-power-off"></i> Salir
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo-sidebar">
+                <h2>Admin<span>Incidencias</span></h2>
+                <p>Sistema de Gestión</p>
+            </div>
+            <ul class="menu" id="sidebar-menu">
+                <li class="menu-item" id="menu-dashboard">
+                    <a href="index.html" class="menu-link active">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-reportes">
+                    <a href="reportes.html" class="menu-link">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Reportes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-crear-ticket">
+                    <a href="crear-ticket.html" class="menu-link">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Crear Ticket</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-registro-usuarios">
+                    <a href="registro_usuario.html" class="menu-link">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Registro Usuarios</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-incidencias">
+                    <a href="incidencias.html" class="menu-link">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Incidencias</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-clientes">
+                    <a href="clientes.html" class="menu-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Clientes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-tecnicos">
+                    <a href="tecnicos.html" class="menu-link">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Técnicos</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-catalogos">
+                    <a href="catalogos.html" class="menu-link">
+                        <i class="fas fa-book"></i>
+                        <span>Catálogos</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <h1 class="page-title">
+                <i class="fas fa-chart-line" style="color: var(--accent-color);"></i> 
+                Dashboard de Incidencias
+            </h1>
+
+            <!-- KPIs con distinción hoy/total -->
+            <div class="data-summary" id="kpi-container">
+                <div class="summary-card">
+                    <i class="fas fa-ticket-alt"></i>
+                    <h3 id="total-incidencias">0</h3>
+                    <p>Total Incidencias (hoy)</p>
+                </div>
+                <div class="summary-card">
+                    <i class="fas fa-clock"></i>
+                    <h3 id="abiertas-count">0</h3>
+                    <p>Abiertas (total)</p>
+                </div>
+                <div class="summary-card">
+                    <i class="fas fa-cogs"></i>
+                    <h3 id="atencion-count">0</h3>
+                    <p>En Atención (hoy)</p>
+                </div>
+                <div class="summary-card">
+                    <i class="fas fa-hourglass-half"></i>
+                    <h3 id="espera-refaccion-count">0</h3>
+                    <p>Espera Refacción (total)</p>
+                </div>
+                <div class="summary-card">
+                    <i class="fas fa-check-circle"></i>
+                    <h3 id="resueltos-count">0</h3>
+                    <p>Resueltos (hoy)</p>
+                </div>
+            </div>
+
+            <!-- Filtros (solo visible para super_admin) -->
+            <div class="filter-section" id="filterSection">
+                <div class="filter-title">
+                    <i class="fas fa-filter"></i>
+                    <h3>Filtros</h3>
+                </div>
+                <div class="filter-grid">
+                    <div>
+                        <label>Empresa</label>
+                        <select id="f-empresa" class="filter-control">
+                            <option value="">Todas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Fecha Inicio</label>
+                        <input type="date" id="f-inicio" class="filter-control">
+                    </div>
+                    <div>
+                        <label>Fecha Fin</label>
+                        <input type="date" id="f-fin" class="filter-control">
+                    </div>
+                    <div>
+                        <label>Estado</label>
+                        <select id="f-estado" class="filter-control">
+                            <option value="">Todos</option>
+                            <option value="ABIERTO">Abierto</option>
+                            <option value="EN ATENCIÓN">En Atención</option>
+                            <option value="ESPERA_REFACCION">Espera Refacción</option>
+                            <option value="RESUELTO">Resuelto</option>
+                            <option value="CERRADO">Cerrado</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button class="btn-filter apply" id="btnAplicarFiltros">
+                        <i class="fas fa-search"></i> Aplicar Filtros
+                    </button>
+                    <button class="btn-filter clear" id="btnLimpiarFiltros">
+                        <i class="fas fa-undo"></i> Limpiar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabla de tickets -->
+            <div class="table-preview">
+                <h2><i class="fas fa-list"></i> Tickets Recientes</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Autobús</th>
+                            <th>Falla</th>
+                            <th>Empresa</th>
+                            <th>Fecha</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="all-tickets-body">
+                        <tr class="loading-row">
+                            <td colspan="6">
+                                <i class="fas fa-spinner fa-spin"></i> Cargando tickets...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast para notificaciones -->
+    <div id="toast-notification" class="toast-notification"></div>
+
+    <script>
+        // ========== CONFIGURACIÓN ==========
+        const API_URL = "http://localhost:5000/api";
+        const CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
+
+        // ========== FUNCIONES COMUNES ==========
+        function mostrarInfoUsuario() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            document.getElementById('display-user-name').textContent = sesion.nombre || 'Usuario';
+            document.getElementById('display-user-role').textContent = (sesion.rol || 'Rol').toUpperCase();
+        }
+
+        function logout() {
+            localStorage.removeItem('sesion');
+            window.location.href = 'login.html';
+        }
+
+        // ========== AJUSTES POR ROL ==========
+        function ajustarMenuPorRol() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            const rol = sesion.rol;
+
+            if (rol === 'emp_admin') {
+                const ocultar = [
+                    'menu-crear-ticket',
+                    'menu-registro-usuarios',
+                    'menu-clientes',
+                    'menu-tecnicos',
+                    'menu-catalogos'
+                ];
+                ocultar.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'none';
+                });
+            }
+        }
+
+        // ========== FUNCIONES DE CACHÉ ==========
+        function getCachedData(key) {
+            const item = sessionStorage.getItem(key);
+            if (!item) return null;
+            const { timestamp, data } = JSON.parse(item);
+            if (Date.now() - timestamp > CACHE_DURATION) {
+                sessionStorage.removeItem(key);
+                return null;
+            }
+            return data;
+        }
+
+        function setCachedData(key, data) {
+            sessionStorage.setItem(key, JSON.stringify({ timestamp: Date.now(), data }));
+        }
+
+        // ========== CARGA DE EMPRESAS ==========
+        async function cargarEmpresas() {
+            const select = document.getElementById('f-empresa');
+            if (!select) return;
+
+            const cached = getCachedData('empresas');
+            if (cached) {
+                console.log('📦 Usando empresas desde caché');
+                renderizarEmpresas(cached);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/catalogos/empresas`);
+                if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+                const data = await response.json();
+                const empresas = Array.isArray(data) ? data : (data.data || []);
+                setCachedData('empresas', empresas);
+                renderizarEmpresas(empresas);
+            } catch (error) {
+                console.error('Error cargando empresas:', error);
+                select.innerHTML = '<option value="">Error al cargar</option>';
+            }
+        }
+
+        function renderizarEmpresas(empresas) {
+            const select = document.getElementById('f-empresa');
+            select.innerHTML = '<option value="">Todas las empresas</option>';
+            empresas.forEach(e => {
+                const option = document.createElement('option');
+                option.value = e.id;
+                option.textContent = e.nombre || e.empresa || 'Empresa';
+                select.appendChild(option);
+            });
+        }
+
+        // ========== OBTENER FILTROS ACTUALES ==========
+        function obtenerFiltrosActuales() {
+            return {
+                empresa: document.getElementById('f-empresa')?.value || '',
+                fechaInicio: document.getElementById('f-inicio')?.value || '',
+                fechaFin: document.getElementById('f-fin')?.value || '',
+                estado: document.getElementById('f-estado')?.value || ''
+            };
+        }
+
+        // ========== OBTENER DATOS DEL DASHBOARD ==========
+        async function fetchDashboardData(filtros = {}) {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+
+            const params = new URLSearchParams();
+            if (filtros.empresa) params.append('empresa', filtros.empresa);
+            if (filtros.fechaInicio) params.append('fecha_inicio', filtros.fechaInicio);
+            if (filtros.fechaFin) params.append('fecha_fin', filtros.fechaFin);
+            if (filtros.estado) params.append('estado', filtros.estado);
+
+            const url = `${API_URL}/dashboard-data?${params.toString()}`;
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'X-User-Rol': sesion.rol || '',
+                        'X-User-Empresa': sesion.id_empresa || ''
+                    }
+                });
+                if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+                return await response.json();
+            } catch (error) {
+                console.error('Error fetching dashboard data:', error);
+                return null;
+            }
+        }
+
+        // ========== NOTIFICACIÓN ==========
+        function mostrarNotificacion(mensaje, tipo) {
+            const toast = document.getElementById('toast-notification');
+            toast.style.background = tipo === 'success' ? '#10b981' : '#ef4444';
+            toast.innerHTML = `<i class="fas ${tipo === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${mensaje}`;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+        // ========== ACTUALIZAR KPIs (con distinción hoy/total) ==========
+        function actualizarKPIs(stats) {
+            document.getElementById('total-incidencias').textContent = stats?.total_hoy || 0;
+            document.getElementById('abiertas-count').textContent = stats?.abiertas_total || 0;
+            document.getElementById('atencion-count').textContent = stats?.atencion_hoy || 0;
+            document.getElementById('espera-refaccion-count').textContent = stats?.espera_refaccion_total || 0;
+            document.getElementById('resueltos-count').textContent = stats?.resueltos_hoy || 0;
+        }
+
+        // ========== FORMATEAR FECHA EN ESPAÑOL ==========
+        function formatearFecha(fechaStr) {
+            if (!fechaStr) return '';
+            const partes = fechaStr.split(' ');
+            if (partes.length < 2) return fechaStr;
+            const fechaPartes = partes[0].split('/');
+            if (fechaPartes.length !== 3) return fechaStr;
+            const dia = parseInt(fechaPartes[0], 10);
+            const mes = parseInt(fechaPartes[1], 10) - 1;
+            const anio = parseInt(fechaPartes[2], 10);
+            const fecha = new Date(anio, mes, dia);
+            
+            return fecha.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        // ========== ACTUALIZAR TABLA ==========
+        function actualizarTabla(tickets) {
+            const tbody = document.getElementById('all-tickets-body');
+            if (!tickets || tickets.length === 0) {
+                const filtros = obtenerFiltrosActuales();
+                const hayFiltros = Object.values(filtros).some(v => v && v.trim() !== '');
+                const mensaje = hayFiltros ? 'No hay tickets que coincidan con los filtros' : 'No hay tickets registrados';
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center;">${mensaje}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = tickets.map(t => {
+                let estadoClass = '';
+                let estadoTexto = t.estado || 'PENDIENTE';
+                switch (t.estado) {
+                    case 'ABIERTO':
+                        estadoClass = 'estado-abierto';
+                        break;
+                    case 'EN ATENCIÓN':
+                        estadoClass = 'estado-atencion';
+                        break;
+                    case 'ESPERA_REFACCION':
+                        estadoClass = 'estado-espera';
+                        break;
+                    case 'RESUELTO':
+                        estadoClass = 'estado-resuelto';
+                        break;
+                    case 'CERRADO':
+                        estadoClass = 'estado-cerrado';
+                        break;
+                    default:
+                        estadoClass = 'estado-cerrado';
+                }
+
+                const fechaFormateada = formatearFecha(t.fecha);
+
+                return `
+                    <tr>
+                        <td><span class="folio-badge">${t.codigo || 'N/A'}</span></td>
+                        <td>${t.num_autobus || ''}</td>
+                        <td>${t.falla || ''}</td>
+                        <td><strong>${t.empresa || ''}</strong></td>
+                        <td>${fechaFormateada}</td>
+                        <td><span class="estado-badge ${estadoClass}">${estadoTexto.replace('_', ' ')}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ========== CARGAR TODO ==========
+        async function cargarDashboard(filtros = {}) {
+            document.getElementById('total-incidencias').textContent = '...';
+            document.getElementById('all-tickets-body').innerHTML = '<tr><td colspan="6" style="text-align: center;"><i class="fas fa-spinner fa-spin"></i> Cargando...</td></tr>';
+
+            const data = await fetchDashboardData(filtros);
+            if (data && data.status === 'success') {
+                actualizarKPIs(data.stats);
+                actualizarTabla(data.tickets);
+            } else {
+                actualizarKPIs({});
+                actualizarTabla([]);
+            }
+        }
+
+        // ========== APLICAR FILTROS (solo super_admin) ==========
+        async function aplicarFiltros() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            if (sesion.rol !== 'super_admin') return;
+
+            const filtros = obtenerFiltrosActuales();
+            await cargarDashboard(filtros);
+        }
+
+        function limpiarFiltros() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            if (sesion.rol !== 'super_admin') return;
+
+            document.getElementById('f-empresa').value = '';
+            document.getElementById('f-inicio').value = '';
+            document.getElementById('f-fin').value = '';
+            document.getElementById('f-estado').value = '';
+            cargarDashboard({});
+        }
+
+        // ========== INICIALIZACIÓN ==========
+        document.addEventListener('DOMContentLoaded', async function() {
+            mostrarInfoUsuario();
+            ajustarMenuPorRol();
+            document.getElementById('btn-logout').addEventListener('click', logout);
+
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            const rol = sesion.rol;
+            const filterSection = document.getElementById('filterSection');
+
+            if (rol === 'super_admin') {
+                filterSection.style.display = 'block';
+                await cargarEmpresas();
+                await cargarDashboard({});
+
+                document.getElementById('btnAplicarFiltros').addEventListener('click', aplicarFiltros);
+                document.getElementById('btnLimpiarFiltros').addEventListener('click', limpiarFiltros);
+            } else {
+                filterSection.style.display = 'none';
+                await cargarDashboard({});
+            }
+        });
+    </script>
+</body>
+</html>

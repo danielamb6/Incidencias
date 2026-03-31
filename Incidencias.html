@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración - Incidencias</title>
+    
+    <script>
+        if (!localStorage.getItem('sesion')) {
+            window.location.href = "login.html";
+        }
+    </script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    
+    
+    <style>
+        /* Estilos específicos para incidencias */
+        .filtros-incidencias {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filtro-input {
+            padding: 10px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            min-width: 250px;
+            transition: all 0.2s;
+            flex: 1;
+        }
+        .filtro-input:focus {
+            border-color: var(--accent-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(171, 9, 106, 0.1);
+        }
+        .btn-refrescar {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-refrescar:hover {
+            background: #8A0755;
+            transform: translateY(-2px);
+        }
+        .evidencia-thumb {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            object-fit: cover;
+            cursor: pointer;
+            transition: transform 0.2s;
+            border: 2px solid transparent;
+        }
+        .evidencia-thumb:hover {
+            transform: scale(1.1);
+            border-color: var(--accent-color);
+            box-shadow: 0 4px 12px rgba(171, 9, 106, 0.3);
+        }
+        .sin-evidencia {
+            width: 50px;
+            height: 50px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-size: 1.2rem;
+        }
+        .tecnico-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .tecnico-nombre {
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .fecha-atencion {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        .folio-badge {
+            background: #eef2ff;
+            color: var(--primary-blue);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            padding-top: 50px;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.9);
+        }
+        .modal-content {
+            margin: auto;
+            display: block;
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 12px;
+        }
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-modal:hover {
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <div class="logo-container">
+            <div class="logo-placeholder" id="logo-placeholder">
+                <i class="fas fa-tools"></i>
+            </div>
+            <img src="logo sin fondo.png" alt="Logo del Sistema" class="logo-img" onerror="document.getElementById('logo-placeholder').style.display='flex'; this.style.display='none'">            
+            <div class="logo-text">
+                <h1>Sistema de <span>Incidencias</span></h1>
+                <div class="subtitle">Panel de Administración</div>
+            </div>
+        </div>
+
+        <div class="top-user-info">
+            <div class="user-details">
+                <span class="user-name" id="display-user-name">Cargando...</span>
+                <small class="user-role" id="display-user-role">...</small>
+            </div>
+            <button id="btn-logout">
+                <i class="fas fa-power-off"></i> Salir
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <aside class="sidebar">
+            <div class="logo-sidebar">
+                <h2>Admin<span>Incidencias</span></h2>
+                <p>Sistema de Gestión</p>
+            </div>
+            <ul class="menu" id="sidebar-menu">
+                <li class="menu-item" id="menu-dashboard">
+                    <a href="index.html" class="menu-link">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-reportes">
+                    <a href="reportes.html" class="menu-link">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Reportes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-crear-ticket">
+                    <a href="crear-ticket.html" class="menu-link">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Crear Ticket</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-registro-usuarios">
+                    <a href="registro_usuario.html" class="menu-link">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Registro Usuarios</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-incidencias">
+                    <a href="incidencias.html" class="menu-link active">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Incidencias</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-clientes">
+                    <a href="clientes.html" class="menu-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Clientes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-tecnicos">
+                    <a href="tecnicos.html" class="menu-link">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Técnicos</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-catalogos">
+                    <a href="catalogos.html" class="menu-link">
+                        <i class="fas fa-book"></i>
+                        <span>Catálogos</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div id="view-incidencias">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h1 class="page-title"><i class="fas fa-tasks"></i> Gestión de Fichas Técnicas</h1>
+                    
+                </div>
+                
+                <!-- Stats Cards usando data-summary -->
+                <div class="data-summary">
+                    <div class="summary-card">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3 id="total-incidencias">0</h3>
+                        <p>Total Incidencias</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-clock"></i>
+                        <h3 id="pendientes-count">0</h3>
+                        <p>Pendientes</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-check-circle"></i>
+                        <h3 id="resueltas-count">0</h3>
+                        <p>Resueltas</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-users"></i>
+                        <h3 id="tecnicos-count">0</h3>
+                        <p>Técnicos Asignados</p>
+                    </div>
+                </div>
+                
+                <!-- Filtros -->
+                <div class="filtros-incidencias">
+                    <input type="text" id="filtro-empresa" class="filtro-input" placeholder="🔍 Filtrar por empresa...">
+                    <input type="text" id="filtro-tecnico" class="filtro-input" placeholder="👤 Filtrar por técnico...">
+                    <select id="filtro-estado" class="filtro-input">
+                        <option value="">Todos los estados</option>
+                        <option value="ABIERTO">Abierto</option>
+                        <option value="EN PROCESO">En Proceso</option>
+                        <option value="ESPERA_REFACCION">Espera Refacción</option>
+                        <option value="RESUELTO">Resuelto</option>
+                    </select>
+                    <button id="btn-refrescar" class="btn-refrescar">
+                        <i class="fas fa-sync-alt"></i> Actualizar
+                    </button>
+                </div>
+                
+                <div class="table-preview">
+                    <h2><i class="fas fa-list"></i> Incidencias</h2>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Empresa</th>
+                                    <th>Técnico</th>
+                                    <th>Equipo / Falla</th>
+                                    <th>Solución</th>
+                                    <th>Estado</th>
+                                    <th>Fecha Inicio</th>
+                                    <th>Evidencia</th>
+                                </tr>
+                            </thead>
+                            <tbody id="incidencias-body">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; padding: 40px;">
+                                        <i class="fas fa-spinner fa-spin fa-2x" style="color: var(--accent-color);"></i>
+                                        <p style="margin-top: 10px; color: var(--text-light);">Cargando incidencias desde Neon...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Modal para ver imagen completa -->
+    <div id="modal-imagen" class="modal">
+        <span class="close-modal">&times;</span>
+        <img class="modal-content" id="imagen-ampliada">
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:5000/api";
+        let datosIncidencias = [];
+
+        function mostrarInfoUsuario() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            document.getElementById('display-user-name').textContent = sesion.nombre || 'Usuario';
+            document.getElementById('display-user-role').textContent = (sesion.rol || 'Rol').toUpperCase();
+        }
+
+        function logout() {
+            localStorage.removeItem('sesion');
+            window.location.href = 'login.html';
+        }
+
+        function ajustarMenuPorRol() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            const rol = sesion.rol;
+            if (rol === 'emp_admin') {
+                const ocultar = [
+                    'menu-crear-ticket',
+                    'menu-registro-usuarios',
+                    'menu-clientes',
+                    'menu-tecnicos',
+                    'menu-catalogos'
+                ];
+                ocultar.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'none';
+                });
+            }
+        }
+
+        function getHeaders() {
+            const sesion = JSON.parse(localStorage.getItem('sesion') || '{}');
+            return {
+                'X-User-Rol': sesion.rol || '',
+                'X-User-Empresa': sesion.id_empresa || ''
+            };
+        }
+
+        async function cargarFichasTecnicas() {
+            const tbody = document.getElementById('incidencias-body');
+            if (!tbody) return;
+            try {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 40px;">
+                            <i class="fas fa-spinner fa-spin fa-2x" style="color: var(--accent-color);"></i>
+                            <p style="margin-top: 10px; color: var(--text-light);">Cargando incidencias desde Neon...</p>
+                        </td>
+                    </tr>
+                `;
+                const response = await fetch(`${API_URL}/fichas-completas`, { headers: getHeaders() });
+                const resultado = await response.json();
+                if (resultado.status === "success") {
+                    datosIncidencias = resultado.data || [];
+                    actualizarEstadisticas(datosIncidencias);
+                    renderizarTablaIncidencias(datosIncidencias);
+                } else {
+                    throw new Error(resultado.message || 'Error al cargar incidencias');
+                }
+            } catch (error) {
+                console.error('❌ Error cargando incidencias:', error);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 40px; color: var(--danger);">
+                            <i class="fas fa-exclamation-circle fa-2x"></i>
+                            <p style="margin-top: 10px;">Error al cargar las incidencias: ${error.message}</p>
+                            <button onclick="cargarFichasTecnicas()" style="margin-top: 15px; padding: 8px 20px; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer;">
+                                <i class="fas fa-sync-alt"></i> Reintentar
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function renderizarTablaIncidencias(incidencias) {
+            const tbody = document.getElementById('incidencias-body');
+            if (!incidencias || incidencias.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-light);">
+                            <i class="fas fa-folder-open fa-2x"></i>
+                            <p style="margin-top: 10px;">No hay incidencias registradas para su empresa.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            tbody.innerHTML = incidencias.map(inc => {
+                let estadoClass = 'status-pendiente';
+                if (inc.estado === 'EN PROCESO') estadoClass = 'status-proceso';
+                else if (inc.estado === 'RESUELTO') estadoClass = 'status-resuelto';
+                const fecha = inc.fecha_inicio ? new Date(inc.fecha_inicio).toLocaleDateString() : 'N/A';
+                const evidenciaHtml = inc.evidencia_url ? 
+                    `<img src="${inc.evidencia_url}" class="evidencia-thumb" onclick="abrirModalImagen('${inc.evidencia_url}')" title="Ver evidencia">` :
+                    `<div class="sin-evidencia"><i class="fas fa-image"></i></div>`;
+                return `
+                    <tr>
+                        <td><span class="folio-badge">${inc.ticket_cod || 'N/A'}</span></td>
+                        <td><strong>${inc.empresa_nombre || 'Sin empresa'}</strong></td>
+                        <td>
+                            <div class="tecnico-info">
+                                <span class="tecnico-nombre">${inc.tecnico || 'No asignado'}</span>
+                                <span class="fecha-atencion"><i class="far fa-calendar-alt"></i> ${fecha}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <strong>${inc.equipo_nombre || 'N/A'}</strong><br>
+                            <small style="color: var(--text-light);">${inc.falla_reportada || ''}</small>
+                        </td>
+                        <td><small>${inc.detalle_solucion || 'Pendiente'}</small></td>
+                        <td><span class="status-badge ${estadoClass}">${inc.estado || 'PENDIENTE'}</span></td>
+                        <td>${fecha}</td>
+                        <td>${evidenciaHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function actualizarEstadisticas(incidencias) {
+            const total = incidencias.length;
+            const pendientes = incidencias.filter(i => ['ABIERTO', 'PENDIENTE', 'EN PROCESO', 'ESPERA_REFACCION'].includes(i.estado)).length;
+            const resueltas = incidencias.filter(i => i.estado === 'RESUELTO').length;
+            const tecnicosSet = new Set(incidencias.map(i => i.tecnico).filter(Boolean));
+            document.getElementById('total-incidencias').textContent = total;
+            document.getElementById('pendientes-count').textContent = pendientes;
+            document.getElementById('resueltas-count').textContent = resueltas;
+            document.getElementById('tecnicos-count').textContent = tecnicosSet.size;
+        }
+
+        function filtrarTabla() {
+            const filtroEmpresa = document.getElementById('filtro-empresa').value.toLowerCase();
+            const filtroTecnico = document.getElementById('filtro-tecnico').value.toLowerCase();
+            const filtroEstado = document.getElementById('filtro-estado').value;
+            const filtradas = datosIncidencias.filter(inc => {
+                const empresa = (inc.empresa_nombre || '').toLowerCase();
+                const tecnico = (inc.tecnico || '').toLowerCase();
+                const estado = inc.estado || '';
+                return empresa.includes(filtroEmpresa) && tecnico.includes(filtroTecnico) && (!filtroEstado || estado === filtroEstado);
+            });
+            renderizarTablaIncidencias(filtradas);
+        }
+
+        
+
+        function abrirModalImagen(url) {
+            document.getElementById('imagen-ampliada').src = url;
+            document.getElementById('modal-imagen').style.display = 'block';
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            mostrarInfoUsuario();
+            ajustarMenuPorRol();
+            document.getElementById('btn-logout').addEventListener('click', logout);
+            cargarFichasTecnicas();
+            document.getElementById('filtro-empresa').addEventListener('input', filtrarTabla);
+            document.getElementById('filtro-tecnico').addEventListener('input', filtrarTabla);
+            document.getElementById('filtro-estado').addEventListener('change', filtrarTabla);
+            document.getElementById('btn-refrescar').addEventListener('click', cargarFichasTecnicas);
+            document.querySelector('.close-modal').addEventListener('click', () => document.getElementById('modal-imagen').style.display = 'none');
+            window.addEventListener('click', e => { if (e.target == document.getElementById('modal-imagen')) document.getElementById('modal-imagen').style.display = 'none'; });
+        });
+    </script>
+</body>       
+</html>

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reporte de Tickets - INSITRA</title>
+    
+    <!-- Redirección comentada para pruebas -->
+    <!--<script>
+        if (!localStorage.getItem('sesion')) {
+            window.location.href = "login.html";
+        }
+    </script>-->
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js para gráficas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <style>
+        /* Ajustes específicos para el reporte sin romper el style.css */
+        .report-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .chart-card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            border: 1px solid rgba(171, 9, 106, 0.2);
+        }
+
+        .chart-card h3 {
+            color: var(--primary-blue);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.2rem;
+        }
+
+        canvas {
+            max-height: 250px;
+            max-width: 100%;
+        }
+
+        .folio-badge {
+            background: #eef2ff;
+            color: var(--primary-blue);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+
+        .estado-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            display: inline-block;
+        }
+        .estado-pendiente { background: #fef3c7; color: #92400e; }
+        .estado-proceso { background: #dbeafe; color: #1e40af; }
+        .estado-resuelto { background: #d1fae5; color: #065f46; }
+        .estado-cerrado { background: #e2e8f0; color: #334155; }
+
+        /* Asegurar que la tabla use los estilos del sistema */
+        .table-preview table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .table-preview th {
+            background: rgba(171, 9, 106, 0.1);
+            color: var(--primary-blue);
+        }
+        .table-preview td {
+            border-bottom: 1px solid rgba(171, 9, 106, 0.1);
+        }
+
+        /* Ocultar filtros para emp_admin */
+        .filters.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- BARRA SUPERIOR -->
+    <div class="top-bar">
+        <div class="logo-container">
+            <div class="logo-placeholder" id="logo-placeholder">
+                <i class="fas fa-tools"></i>
+            </div>
+            <img src="logo sin fondo.png" alt="Logo INSITRA" class="logo-img" onerror="document.getElementById('logo-placeholder').style.display='flex'; this.style.display='none'">            
+            <div class="logo-text">
+                <h1>INSITRA</h1>
+                <div class="subtitle">Sistema de Gestión de Incidencias</div>
+            </div>
+        </div>
+
+        <div class="top-user-info">
+            <div class="user-details">
+                <span class="user-name" id="display-user-name">Cargando...</span>
+                <small class="user-role" id="display-user-role">...</small>
+            </div>
+            
+            <button id="btn-logout" class="btn" style="background: var(--accent-color); margin-left: 15px;">
+                <i class="fas fa-power-off"></i> Salir
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="logo-sidebar">
+                <h2>Admin<span>Incidencias</span></h2>
+                <p>Sistema de Gestión</p>
+            </div>
+            <ul class="menu">
+                <li class="menu-item" id="menu-dashboard">
+                    <a href="index.html" class="menu-link" id="nav-dashboard">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-crearticket">
+                    <a href="crear-ticket.html" class="menu-link" id="nav-crearticket">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>Crear Ticket</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-registro">
+                    <a href="Registro_usuario.html" class="menu-link">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Registro Usuarios</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-incidencias">
+                    <a href="incidencias.html" class="menu-link">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Incidencias</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-reportes">
+                    <a href="reportes.html" class="menu-link active">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Reportes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-clientes">
+                    <a href="clientes.html" class="menu-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Clientes</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-tecnicos">
+                    <a href="tecnicos.html" class="menu-link">
+                        <i class="fas fa-users-cog"></i>
+                        <span>Técnicos</span>
+                    </a>
+                </li>
+                <li class="menu-item" id="menu-catalogos">
+                    <a href="catalogos.html" class="menu-link">
+                        <i class="fas fa-book"></i>
+                        <span>Catálogos</span>
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="report-container">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h1 class="page-title"><i class="fas fa-chart-pie"></i> Reporte de Tickets</h1>
+                    <button class="btn btn-pdf" id="downloadPDF">
+                        <i class="fas fa-file-pdf"></i> Exportar PDF
+                    </button>
+                </div>
+
+                <!-- FILTROS (se ocultarán si el rol es emp_admin) -->
+                <section class="filters" id="filtersSection">
+                    <h2><i class="fas fa-filter"></i> Filtros</h2>
+                    <div class="filter-grid">
+                        <div class="filter-group">
+                            <label><i class="fas fa-calendar-alt"></i> Fecha Inicio</label>
+                            <input type="date" id="fechaInicio" class="filter-control">
+                        </div>
+                        <div class="filter-group">
+                            <label><i class="fas fa-calendar-alt"></i> Fecha Fin</label>
+                            <input type="date" id="fechaFin" class="filter-control">
+                        </div>
+                        <div class="filter-group">
+                            <label><i class="fas fa-building"></i> Empresa</label>
+                            <select id="empresa" class="filter-control">
+                                <option value="">Todas las empresas</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="actions">
+                        <button id="aplicarFiltros" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Aplicar
+                        </button>
+                        <button id="limpiarFiltros" class="btn btn-secondary">
+                            <i class="fas fa-undo"></i> Limpiar
+                        </button>
+                    </div>
+                </section>
+
+                <!-- MÉTRICAS CLAVE (eliminado técnico destacado) -->
+                <div class="data-summary" id="metricas">
+                    <div class="summary-card">
+                        <i class="fas fa-ticket-alt"></i>
+                        <h3 id="totalTickets">0</h3>
+                        <p>Total Tickets</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-spinner"></i>
+                        <h3 id="abiertos">0</h3>
+                        <p>Abiertos</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-check-circle"></i>
+                        <h3 id="resueltos">0</h3>
+                        <p>Resueltos</p>
+                    </div>
+                    <!-- Tarjetas de análisis (solo falla y equipo) -->
+                    <div class="summary-card">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3 id="topFalla">-</h3>
+                        <p>Falla más común</p>
+                    </div>
+                    <div class="summary-card">
+                        <i class="fas fa-bus"></i>
+                        <h3 id="topEquipo">-</h3>
+                        <p>Equipo con más incidencias</p>
+                    </div>
+                </div>
+
+                <!-- GRÁFICAS PRINCIPALES -->
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-pie" style="color: var(--accent-color);"></i> Tickets por estado</h3>
+                        <canvas id="chartEstados"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3><i class="fas fa-building" style="color: var(--accent-color);"></i> Tickets por empresa</h3>
+                        <canvas id="chartEmpresas"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3><i class="fas fa-chart-line" style="color: var(--accent-color);"></i> Tendencia últimos 7 días</h3>
+                        <canvas id="chartTiempo"></canvas>
+                    </div>
+                </div>
+
+                <!-- NUEVA FILA: GRÁFICAS DE ANÁLISIS (solo fallas y equipos, eliminado técnicos) -->
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h3><i class="fas fa-bug" style="color: var(--accent-color);"></i> Top 5 Fallas</h3>
+                        <canvas id="chartTopFallas"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3><i class="fas fa-cogs" style="color: var(--accent-color);"></i> Top 5 Equipos</h3>
+                        <canvas id="chartTopEquipos"></canvas>
+                    </div>
+                </div>
+
+                <!-- TABLA DE ÚLTIMOS TICKETS -->
+                <section class="table-preview">
+                    <h2><i class="fas fa-list"></i> Últimos tickets</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Empresa</th>
+                                <th>Autobús</th>
+                                <th>Estado</th>
+                                <th>Fecha creación</th>
+                                <th>Tipo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaBody">
+                            <tr><td colspan="6" style="text-align: center;">Cargando...</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ==================== CONFIGURACIÓN ====================
+        const API_BASE = 'http://localhost:5000';   // Apunta al servidor Flask
+
+        // Función logout global
+        function logout() {
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
+
+        function getAuthHeaders() {
+            const headers = {
+                'Content-Type': 'application/json',
+            };
+            const userRol = localStorage.getItem('user_rol');
+            const userEmpresa = localStorage.getItem('user_empresa');
+            if (userRol) headers['X-User-Rol'] = userRol;
+            if (userEmpresa) headers['X-User-Empresa'] = userEmpresa;
+            return headers;
+        }
+
+        // ==================== FUNCIONES PARA FILTRAR POR EMPRESA ====================
+
+        // Obtiene el ID de la empresa del usuario desde localStorage
+        function getCurrentUserEmpresaId() {
+            const userEmpresa = localStorage.getItem('user_empresa');
+            return userEmpresa ? parseInt(userEmpresa) : null;
+        }
+
+        // Obtiene el objeto usuario con rol y nombre
+        function getCurrentUser() {
+            return {
+                rol: localStorage.getItem('user_rol'),
+                nombre: localStorage.getItem('user_nombre')
+            };
+        }
+
+        // Obtiene el nombre de la empresa del usuario basado en el select o en el ID
+        function obtenerNombreEmpresaUsuario() {
+            const selectEmpresa = document.getElementById('empresa');
+            const empresaId = getCurrentUserEmpresaId();
+
+            if (selectEmpresa && selectEmpresa.selectedOptions.length > 0) {
+                return selectEmpresa.selectedOptions[0].text;
+            }
+
+            if (empresaId && selectEmpresa) {
+                for (let option of selectEmpresa.options) {
+                    if (option.value == empresaId) {
+                        return option.text;
+                    }
+                }
+            }
+            return null;
+        }
+
+        // Filtra los datos del reporte según la empresa del usuario
+        function filtrarReportesPorEmpresa(data) {
+            const empresaId = getCurrentUserEmpresaId();
+            const usuario = getCurrentUser();
+
+            console.log('👤 Usuario actual en reportes:', usuario);
+            console.log('🏢 ID de empresa del usuario:', empresaId);
+
+            if (!empresaId || usuario.rol === 'super_admin') {
+                console.log('🔓 Mostrando todos los reportes (sin filtro)');
+                return data;
+            }
+
+            console.log(`🔍 Filtrando reportes por empresa ID: ${empresaId}`);
+            const nombreEmpresa = obtenerNombreEmpresaUsuario();
+            if (!nombreEmpresa) {
+                console.warn('⚠️ No se pudo obtener el nombre de la empresa, no se aplicará filtro adicional');
+                return data;
+            }
+
+            const dataFiltrada = JSON.parse(JSON.stringify(data));
+
+            if (dataFiltrada.graficas && dataFiltrada.graficas.tickets_por_empresa) {
+                dataFiltrada.graficas.tickets_por_empresa = dataFiltrada.graficas.tickets_por_empresa.filter(
+                    item => item.empresa === nombreEmpresa
+                );
+            }
+
+            const filtrarLista = (lista) => {
+                if (!lista) return lista;
+                return lista.filter(item => item.empresa === nombreEmpresa);
+            };
+
+            if (dataFiltrada.tablas) {
+                dataFiltrada.tablas.ultimos_externos = filtrarLista(dataFiltrada.tablas.ultimos_externos);
+                dataFiltrada.tablas.ultimos_internos = filtrarLista(dataFiltrada.tablas.ultimos_internos);
+            }
+
+            console.log('✅ Reportes filtrados por empresa.');
+            return dataFiltrada;
+        }
+
+        // Función para ocultar elementos del menú según el rol
+        function ajustarMenuPorRol() {
+            const rol = localStorage.getItem('user_rol');
+            if (rol === 'emp_admin') {
+                const ocultar = [
+                    'menu-crearticket',
+                    'menu-registro',
+                    'menu-clientes',
+                    'menu-tecnicos',
+                    'menu-catalogos'
+                ];
+                ocultar.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'none';
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            ajustarMenuPorRol();
+        });
+
+        function mostrarInfoUsuario() {
+            const nombre = localStorage.getItem('user_nombre') || 'Usuario Demo';
+            const rol = localStorage.getItem('user_rol') || 'admin';
+            document.getElementById('display-user-name').textContent = nombre;
+            document.getElementById('display-user-role').textContent = rol;
+        }
+
+        async function cargarEmpresas() {
+            try {
+                const response = await fetch(API_BASE + '/api/catalogos/empresas', { headers: getAuthHeaders() });
+                if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+                const empresas = await response.json();
+                const select = document.getElementById('empresa');
+                select.innerHTML = '<option value="">Todas las empresas</option>';
+                empresas.forEach(e => {
+                    select.innerHTML += `<option value="${e.id}">${e.empresa || e.nombre}</option>`;
+                });
+                
+                const rol = localStorage.getItem('user_rol');
+                const userEmpresa = localStorage.getItem('user_empresa');
+                if (rol === 'emp_admin' && userEmpresa) {
+                    select.value = userEmpresa;
+                    select.disabled = true;
+                }
+            } catch (error) {
+                console.error('Error cargando empresas:', error);
+            }
+        }
+
+        async function fetchReporteData() {
+            const fechaInicio = document.getElementById('fechaInicio').value;
+            const fechaFin = document.getElementById('fechaFin').value;
+            const empresa = document.getElementById('empresa').value;
+
+            const params = new URLSearchParams();
+            if (fechaInicio) params.append('fecha_inicio', fechaInicio);
+            if (fechaFin) params.append('fecha_fin', fechaFin);
+            if (empresa) params.append('empresa', empresa);
+
+            try {
+                const url = API_BASE + '/api/reportes/filtrado?' + params.toString();
+                const response = await fetch(url, { headers: getAuthHeaders() });
+                if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+                const result = await response.json();
+                if (result.status === 'success') {
+                    return result.data;
+                } else {
+                    throw new Error(result.message || 'Error al obtener datos');
+                }
+            } catch (error) {
+                console.error('Error fetching report:', error);
+                alert('No se pudieron cargar los datos. Verifica que el backend esté corriendo.');
+                return null;
+            }
+        }
+
+        function actualizarMetricas(data) {
+            const kpis = data.kpis;
+            document.getElementById('totalTickets').innerText = kpis.total_tickets;
+            document.getElementById('abiertos').innerText = kpis.abiertos;
+            document.getElementById('resueltos').innerText = kpis.resueltos;
+
+            const analisis = data.analisis || {};
+            
+            if (analisis.top_falla && analisis.top_falla.nombre) {
+                document.getElementById('topFalla').innerText = analisis.top_falla.nombre;
+            } else {
+                document.getElementById('topFalla').innerText = '-';
+            }
+            
+            if (analisis.top_equipo && analisis.top_equipo.nombre) {
+                document.getElementById('topEquipo').innerText = analisis.top_equipo.nombre;
+            } else {
+                document.getElementById('topEquipo').innerText = '-';
+            }
+        }
+
+        function actualizarTabla(data) {
+            const externos = (data.tablas.ultimos_externos || []).map(t => ({ ...t, tipo: 'EXTERNO' }));
+            const internos = (data.tablas.ultimos_internos || []).map(t => ({ ...t, tipo: 'INTERNO' }));
+            const todos = [...externos, ...internos].sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')).slice(0, 10);
+
+            const tbody = document.getElementById('tablaBody');
+            if (todos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No hay tickets</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = todos.map(t => {
+                let estadoClass = 'estado-pendiente';
+                const estado = t.estado || '';
+                if (estado === 'RESUELTO') estadoClass = 'estado-resuelto';
+                else if (estado === 'EN PROCESO' || estado === 'EN ATENCIÓN') estadoClass = 'estado-proceso';
+                else if (estado === 'CERRADO') estadoClass = 'estado-cerrado';
+                return `<tr>
+                    <td><span class="folio-badge">${t.codigo || '-'}</span></td>
+                    <td><strong>${t.empresa || '-'}</strong></td>
+                    <td>${t.num_autobus || '-'}</td>
+                    <td><span class="estado-badge ${estadoClass}">${t.estado || '-'}</span></td>
+                    <td>${t.fecha || '-'}</td>
+                    <td>${t.tipo}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        let chartEstados, chartEmpresas, chartTiempo;
+        let chartTopFallas, chartTopEquipos;
+
+        function actualizarGraficas(data) {
+            const graficas = data.graficas;
+
+            if (chartEstados) chartEstados.destroy();
+            if (chartEmpresas) chartEmpresas.destroy();
+            if (chartTiempo) chartTiempo.destroy();
+
+            const estados = graficas.estados_breakdown || [];
+            const ctx1 = document.getElementById('chartEstados').getContext('2d');
+            chartEstados = new Chart(ctx1, {
+                type: 'pie',
+                data: {
+                    labels: estados.map(e => e.estado),
+                    datasets: [{
+                        data: estados.map(e => e.total),
+                        backgroundColor: ['#e74c3c', '#f39c12', '#27ae60', '#2c3e50', '#3498db'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            const empresas = graficas.tickets_por_empresa || [];
+            const ctx2 = document.getElementById('chartEmpresas').getContext('2d');
+            chartEmpresas = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: empresas.map(e => e.empresa),
+                    datasets: [{
+                        label: 'Tickets',
+                        data: empresas.map(e => e.total),
+                        backgroundColor: 'rgba(26, 41, 128, 0.7)',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            const tendencia = graficas.tendencia_7dias || [];
+            const fechas = tendencia.map(t => t.dia);
+            const externos = tendencia.map(t => t.externos);
+            const internos = tendencia.map(t => t.internos);
+            const ctx3 = document.getElementById('chartTiempo').getContext('2d');
+            chartTiempo = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: fechas,
+                    datasets: [
+                        { label: 'Externos', data: externos, borderColor: '#1a2980', backgroundColor: 'rgba(26,41,128,0.1)', tension: 0.3 },
+                        { label: 'Internos', data: internos, borderColor: '#AB096A', backgroundColor: 'rgba(171,9,106,0.1)', tension: 0.3 }
+                    ]
+                },
+                options: { responsive: true }
+            });
+
+            // Gráficas de análisis (solo fallas y equipos)
+            const analisis = data.analisis || {};
+
+            if (chartTopFallas) chartTopFallas.destroy();
+            const fallasList = analisis.top_fallas_list || [];
+            const ctxFall = document.getElementById('chartTopFallas').getContext('2d');
+            chartTopFallas = new Chart(ctxFall, {
+                type: 'bar',
+                data: {
+                    labels: fallasList.map(f => f.nombre),
+                    datasets: [{
+                        label: 'Veces reportada',
+                        data: fallasList.map(f => f.total),
+                        backgroundColor: 'rgba(231, 76, 60, 0.7)',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            if (chartTopEquipos) chartTopEquipos.destroy();
+            const equiposList = analisis.top_equipos_list || [];
+            const ctxEq = document.getElementById('chartTopEquipos').getContext('2d');
+            chartTopEquipos = new Chart(ctxEq, {
+                type: 'bar',
+                data: {
+                    labels: equiposList.map(e => e.nombre),
+                    datasets: [{
+                        label: 'Incidencias',
+                        data: equiposList.map(e => e.total),
+                        backgroundColor: 'rgba(52, 73, 94, 0.7)',
+                        borderRadius: 6
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        async function actualizarReporte() {
+            const data = await fetchReporteData();
+            if (data) {
+                const dataFiltrada = filtrarReportesPorEmpresa(data);
+                actualizarMetricas(dataFiltrada);
+                actualizarGraficas(dataFiltrada);
+                actualizarTabla(dataFiltrada);
+            } else {
+                document.getElementById('totalTickets').innerText = 'N/A';
+                document.getElementById('abiertos').innerText = 'N/A';
+                document.getElementById('resueltos').innerText = 'N/A';
+                document.getElementById('topFalla').innerText = '-';
+                document.getElementById('topEquipo').innerText = '-';
+                document.getElementById('tablaBody').innerHTML = '<tr><td colspan="6" style="text-align: center;">Backend no disponible.</td></tr>';
+            }
+        }
+
+        function descargarPDF() {
+                    const fechaInicio = document.getElementById('fechaInicio').value;
+                    const fechaFin = document.getElementById('fechaFin').value;
+                    const empresa = document.getElementById('empresa').value;
+
+                    const params = new URLSearchParams();
+                    if (fechaInicio) params.append('fecha_inicio', fechaInicio);
+                    if (fechaFin) params.append('fecha_fin', fechaFin);
+                    if (empresa && empresa !== '' && empresa !== 'None') {
+                        params.append('empresa', empresa);
+                    }
+
+                    const url = API_BASE + '/api/reportes/filtrado/pdf?' + params.toString();
+                    console.log('📥 Solicitando PDF:', url);
+
+                    const btnPDF = document.getElementById('downloadPDF');
+                    const textoOriginal = btnPDF.innerHTML;
+                    btnPDF.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
+                    btnPDF.disabled = true;
+
+                    fetch(url, { 
+                        headers: getAuthHeaders(),
+                        mode: 'cors'
+                    })
+                        .then(async response => {
+                            if (!response.ok) {
+                                const errorText = await response.text();
+                                throw new Error(`Error ${response.status}: ${errorText}`);
+                            }
+                            return response.blob();
+                        })
+                        .then(blob => {
+                            const url = window.URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `reporte_${new Date().toISOString().slice(0,10)}.pdf`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            window.URL.revokeObjectURL(url);
+                            console.log('✅ PDF descargado correctamente');
+                        })
+                        .catch(error => {
+                            console.error('❌ Error descargando PDF:', error);
+                            alert('No se pudo descargar el PDF. ' + 
+                                (error.message.includes('Failed to fetch') 
+                                ? 'Verifica que el backend esté corriendo.' 
+                                : error.message));
+                        })
+                        .finally(() => {
+                            btnPDF.innerHTML = textoOriginal;
+                            btnPDF.disabled = false;
+                        });
+                }
+
+        window.onload = async function() {
+            mostrarInfoUsuario();
+
+            if (!localStorage.getItem('sesion')) {
+                localStorage.setItem('sesion', 'activa');
+                localStorage.setItem('user_nombre', 'Usuario Demo');
+                localStorage.setItem('user_rol', 'admin');
+                localStorage.setItem('user_empresa', '');
+            }
+
+            const userRol = localStorage.getItem('user_rol');
+
+            if (userRol === 'emp_admin') {
+                const filtersSection = document.getElementById('filtersSection');
+                if (filtersSection) {
+                    filtersSection.classList.add('hidden');
+                }
+            }
+
+            await cargarEmpresas();
+
+            const fechaHoy = new Date();
+            const fechaHace30 = new Date();
+            fechaHace30.setDate(fechaHoy.getDate() - 30);
+            document.getElementById('fechaInicio').value = fechaHace30.toISOString().split('T')[0];
+            document.getElementById('fechaFin').value = fechaHoy.toISOString().split('T')[0];
+
+            await actualizarReporte();
+
+            document.getElementById('aplicarFiltros').addEventListener('click', actualizarReporte);
+            document.getElementById('limpiarFiltros').addEventListener('click', function() {
+                document.getElementById('fechaInicio').value = fechaHace30.toISOString().split('T')[0];
+                document.getElementById('fechaFin').value = fechaHoy.toISOString().split('T')[0];
+                const selectEmpresa = document.getElementById('empresa');
+                if (!selectEmpresa.disabled) {
+                    selectEmpresa.value = '';
+                }
+                actualizarReporte();
+            });
+            document.getElementById('downloadPDF').addEventListener('click', descargarPDF);
+            document.getElementById('btn-logout').addEventListener('click', logout);
+        };
+    </script>
+</body>
+</html>
